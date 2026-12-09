@@ -32,7 +32,8 @@ export function MobileConnectModal({
       } catch {
         // Fallback to current window.location.host
       }
-      const url = `${window.location.protocol}//${host}/?remote=${encodeURIComponent(roomId)}`;
+      const basePath = window.location.pathname || '/';
+      const url = `${window.location.protocol}//${host}${basePath}?remote=${encodeURIComponent(roomId)}`;
       if (!active) return;
       setRemoteUrl(url);
       try {
@@ -142,7 +143,8 @@ export function MobileConnectModal({
         {/* Local Preview Button */}
         <button
           onClick={() => {
-            const previewUrl = `${window.location.origin}/?remote=${encodeURIComponent(roomId)}`;
+            const basePath = window.location.pathname || '/';
+            const previewUrl = `${window.location.origin}${basePath}?remote=${encodeURIComponent(roomId)}`;
             window.open(previewUrl, '_blank', 'width=410,height=840');
           }}
           className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold transition cursor-pointer"

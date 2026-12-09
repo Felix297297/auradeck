@@ -153,7 +153,14 @@ export function createRemoteSync(options: {
     };
   };
 
-  connectWs();
+  const isLocalLanHost =
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
+
+  if (isLocalLanHost) {
+    connectWs();
+  }
 
   // 3. PeerJS WebRTC P2P (works anywhere on static HTTPS hosting without a backend)
   try {
