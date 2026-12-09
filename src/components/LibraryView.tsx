@@ -18,7 +18,6 @@ import {
   Calendar,
   Shapes,
   ListOrdered,
-  FolderPlus,
 } from 'lucide-react';
 import type {
   AlbumSummary,
@@ -157,14 +156,8 @@ export function LibraryView({
           )}
         </div>
 
-        {/* Quick Import Button */}
-        <button
-          onClick={onOpenImport}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] text-xs font-medium text-[var(--text-primary)] transition shrink-0 cursor-pointer"
-        >
-          <FolderPlus size={15} />
-          <span className="hidden sm:inline">匯入音樂</span>
-        </button>
+        {/* Spacer to keep search bar centered */}
+        <div className="hidden md:block w-24 shrink-0" />
       </header>
 
       {/* Category Tabs (歌曲 / 專輯 / 歌手) */}

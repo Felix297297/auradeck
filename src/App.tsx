@@ -417,8 +417,10 @@ function DesktopApp() {
   const coverCacheRef = useRef<Map<string, string>>(new Map());
   const latestPlayerRef = useRef(player);
   const latestTracksRef = useRef(tracks);
+  const toggleFavRef = useRef(handleToggleFavorite);
   latestPlayerRef.current = player;
   latestTracksRef.current = tracks;
+  toggleFavRef.current = handleToggleFavorite;
 
   const buildRemoteState = useCallback(async (): Promise<RemotePlayerState> => {
     const p = latestPlayerRef.current;
@@ -520,7 +522,7 @@ function DesktopApp() {
             p.cyclePlayMode();
             break;
           case 'toggle-favorite':
-            if (p.currentTrack) handleToggleFavorite(p.currentTrack.id);
+            if (p.currentTrack) toggleFavRef.current(p.currentTrack.id);
             break;
           case 'play-queue-index':
             p.playTrackAtQueueIndex(cmd.index);
@@ -549,7 +551,7 @@ function DesktopApp() {
     });
     syncRef.current = handle;
     return () => handle.close();
-  }, [roomId, handleToggleFavorite, buildRemoteState]);
+  }, [roomId, buildRemoteState]);
 
   // Broadcast state updates to connected phones
   useEffect(() => {

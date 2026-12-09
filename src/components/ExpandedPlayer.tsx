@@ -152,21 +152,61 @@ export function ExpandedPlayer({
           rightMode === 'none' ? 'grid-cols-1 place-items-center' : 'grid-cols-1 lg:grid-cols-2'
         }`}
       >
-        {/* Left Column: Big Cover Art + Track Info + Scrubber + Quality Badge + Controls */}
+        {/* Left Column: Spinning CD Disc + Track Info + Scrubber + Quality Badge + Controls */}
         <div className="flex flex-col items-center justify-center max-w-md w-full mx-auto">
-          {/* Album Cover */}
-          <div
-            className="w-full max-w-[360px] aspect-square rounded-3xl bg-white/80 dark:bg-white/10 p-2 shadow-2xl mb-6 transition-transform duration-300"
-            style={{
-              transform: isPlaying ? 'scale(1)' : 'scale(0.96)',
-            }}
-          >
-            <CoverArt
-              src={track.coverUrl}
-              alt={track.title}
-              className="w-full h-full rounded-2xl"
-              iconSize={84}
+          {/* Spinning CD Disc with Album Cover Printed on It */}
+          <div className="relative w-full max-w-[330px] aspect-square mb-7 flex items-center justify-center">
+            {/* Soft colored glow behind the CD */}
+            <div
+              className="absolute inset-4 rounded-full blur-2xl opacity-45 transition-opacity duration-500"
+              style={{
+                background: `radial-gradient(circle, ${c1}, ${c2})`,
+                opacity: isPlaying ? 0.5 : 0.25,
+              }}
             />
+
+            {/* Rotating CD Assembly */}
+            <div
+              className="relative w-full h-full rounded-full p-[10px] shadow-[0_24px_60px_rgba(0,0,0,0.45)] animate-cd-spin"
+              style={{
+                animationPlayState: isPlaying ? 'running' : 'paused',
+                background:
+                  'conic-gradient(from 0deg, #1b1f2a 0deg, #3c455c 45deg, #161923 110deg, #4b5670 180deg, #181c26 240deg, #3b445b 310deg, #1b1f2a 360deg)',
+              }}
+            >
+              {/* Subtle outer disc groove ring */}
+              <div className="relative w-full h-full rounded-full overflow-hidden ring-2 ring-white/25 shadow-inner">
+                {/* Album artwork covering the CD surface */}
+                <CoverArt
+                  src={track.coverUrl}
+                  alt={track.title}
+                  className="w-full h-full rounded-full"
+                  iconSize={84}
+                />
+
+                {/* Iridescent optical CD light reflection overlay */}
+                <div
+                  className="absolute inset-0 rounded-full pointer-events-none mix-blend-overlay opacity-45"
+                  style={{
+                    background:
+                      'conic-gradient(from 25deg, transparent 0deg, rgba(255,255,255,0.65) 35deg, transparent 70deg, transparent 180deg, rgba(255,255,255,0.55) 215deg, transparent 255deg)',
+                  }}
+                />
+
+                {/* Subtle concentric disc track rings */}
+                <div className="absolute inset-3 rounded-full border border-white/15 pointer-events-none" />
+                <div className="absolute inset-8 rounded-full border border-black/10 pointer-events-none" />
+
+                {/* Translucent polycarbonate inner ring */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[26%] h-[26%] rounded-full bg-white/25 backdrop-blur-md border-2 border-white/45 shadow-inner flex items-center justify-center pointer-events-none">
+                  {/* Metallic clamping ring */}
+                  <div className="w-[62%] h-[62%] rounded-full bg-gradient-to-br from-slate-200/80 via-slate-400/60 to-slate-700/80 border border-white/50 flex items-center justify-center shadow-sm">
+                    {/* Center spindle hole */}
+                    <div className="w-[54%] h-[54%] rounded-full bg-[var(--bg-app)] border border-black/30 shadow-inner" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Track Title + Favorite */}
