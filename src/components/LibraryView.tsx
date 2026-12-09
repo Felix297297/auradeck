@@ -6,6 +6,7 @@ import {
   SlidersHorizontal,
   Music,
   Play,
+  Shuffle,
   Heart,
   Info,
   Check,
@@ -49,6 +50,7 @@ interface LibraryViewProps {
   currentTrackId?: string;
   isPlaying: boolean;
   onPlayTracks: (tracks: Track[], startIndex?: number) => void;
+  onShufflePlay: (tracks: Track[]) => void;
   onOpenAlbum: (albumKey: string) => void;
   onOpenArtist: (artistName: string) => void;
   onOpenComposer: (composerName: string) => void;
@@ -91,6 +93,7 @@ export function LibraryView({
   currentTrackId,
   isPlaying,
   onPlayTracks,
+  onShufflePlay,
   onOpenAlbum,
   onOpenArtist,
   onOpenComposer,
@@ -141,7 +144,7 @@ export function LibraryView({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="搜尋專輯、歌曲、歌手、作曲家..."
+            placeholder="搜尋專輯、歌曲、歌手..."
             className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15 transition"
           />
           {searchQuery && (
@@ -164,14 +167,13 @@ export function LibraryView({
         </button>
       </header>
 
-      {/* Category Tabs (歌曲 / 專輯 / 歌手 / 作曲家) */}
+      {/* Category Tabs (歌曲 / 專輯 / 歌手) */}
       <div className="px-6 border-b border-[var(--border-subtle)] flex items-center gap-6 shrink-0 overflow-x-auto">
         {(
           [
             { id: 'songs', label: '歌曲', count: filteredTracks.length },
             { id: 'albums', label: '專輯', count: albums.length },
             { id: 'artists', label: '歌手', count: artists.length },
-            { id: 'composers', label: '作曲家', count: composers.length },
           ] as { id: LibraryTab; label: string; count: number }[]
         ).map((tab) => {
           const active = activeTab === tab.id;
@@ -197,13 +199,22 @@ export function LibraryView({
 
       {/* Main Scrollable Content */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-        {/* Sub-toolbar: Count on left + Sort & Filter on right */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
-            {activeTab === 'albums' && `${albums.length} 張專輯`}
-            {activeTab === 'songs' && `${filteredTracks.length} 首歌曲`}
-            {activeTab === 'artists' && `${artists.length} 位歌手`}
-            {activeTab === 'composers' && `${composers.length} 位作曲家`}
+        {/* Sub-toolbar: Count + Shuffle Play on left, Sort & Filter on right */}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => onShufflePlay(filteredTracks.length > 0 ? filteredTracks : tracks)}
+              disabled={tracks.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold shadow-sm transition active:scale-95 disabled:opacity-40 cursor-pointer"
+            >
+              <Shuffle size={14} />
+              <span>隨機播放</span>
+            </button>
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
+              {activeTab === 'albums' && `${albums.length} 張專輯`}
+              {activeTab === 'songs' && `${filteredTracks.length} 首歌曲`}
+              {activeTab === 'artists' && `${artists.length} 位歌手`}
+            </span>
           </div>
 
           <div className="flex items-center gap-2">

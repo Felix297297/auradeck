@@ -99,31 +99,21 @@ export function PlayerBar({
 
             <div className="min-w-0 flex-1">
               <button
-                onClick={onOpenExpanded}
+                onClick={() =>
+                  onOpenAlbum(`${track.album}|||${track.albumArtist || track.artist}`)
+                }
                 className="text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] truncate block w-full text-left cursor-pointer"
-                title={track.title}
+                title={`${track.title}（點擊前往專輯：${track.album}）`}
               >
                 {track.title}
               </button>
-              <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] truncate mt-0.5">
-                <button
-                  onClick={() => onOpenArtist(track.artist)}
-                  className="hover:text-[var(--accent)] hover:underline truncate cursor-pointer"
-                  title={`前往歌手：${track.artist}`}
-                >
-                  {track.artist}
-                </button>
-                <span className="opacity-50 shrink-0">·</span>
-                <button
-                  onClick={() =>
-                    onOpenAlbum(`${track.album}|||${track.albumArtist || track.artist}`)
-                  }
-                  className="hover:text-[var(--accent)] hover:underline truncate cursor-pointer"
-                  title={`前往專輯：${track.album}`}
-                >
-                  {track.album}
-                </button>
-              </div>
+              <button
+                onClick={() => onOpenArtist(track.artist)}
+                className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline truncate block max-w-full text-left mt-0.5 cursor-pointer"
+                title={`前往歌手：${track.artist}`}
+              >
+                {track.artist}
+              </button>
             </div>
           </>
         ) : (

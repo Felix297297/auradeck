@@ -227,7 +227,7 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="搜尋專輯、歌曲、歌手、作曲家..."
+                  placeholder="搜尋專輯、歌曲、歌手..."
                   className="w-full pl-9 pr-8 py-2 rounded-full bg-white/10 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-sky-400/50"
                 />
                 {searchQuery && (
@@ -247,7 +247,6 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
                     { id: 'songs', label: '歌曲', count: filteredSongs.length },
                     { id: 'albums', label: '專輯', count: albums.length },
                     { id: 'artists', label: '歌手', count: artists.length },
-                    { id: 'composers', label: '作曲家', count: composers.length },
                   ] as { id: LibraryTab; label: string; count: number }[]
                 ).map((tab) => {
                   const active = activeTab === tab.id;

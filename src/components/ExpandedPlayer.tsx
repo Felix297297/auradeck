@@ -75,7 +75,11 @@ export function ExpandedPlayer({
   onOpenArtist,
   onOpenAudioInfo,
 }: ExpandedPlayerProps) {
-  const [rightMode, setRightMode] = useState<'lyrics' | 'queue'>('lyrics');
+  const [rightMode, setRightMode] = useState<'none' | 'lyrics' | 'queue'>('lyrics');
+
+  const toggleRightMode = (mode: 'lyrics' | 'queue') => {
+    setRightMode((cur) => (cur === mode ? 'none' : mode));
+  };
 
   const effectiveVol = isMuted ? 0 : volume;
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -142,8 +146,12 @@ export function ExpandedPlayer({
         </div>
       </div>
 
-      {/* Main Two-Column Content */}
-      <div className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-2 gap-8 px-6 sm:px-12 lg:px-16 pb-10 pt-2 min-h-0 overflow-y-auto lg:overflow-hidden">
+      {/* Main Content: 2-Column when Lyrics/Queue visible, Centered Single Column when hidden */}
+      <div
+        className={`relative z-10 flex-1 grid gap-8 px-6 sm:px-12 lg:px-16 pb-10 pt-2 min-h-0 overflow-y-auto lg:overflow-hidden transition-all ${
+          rightMode === 'none' ? 'grid-cols-1 place-items-center' : 'grid-cols-1 lg:grid-cols-2'
+        }`}
+      >
         {/* Left Column: Big Cover Art + Track Info + Scrubber + Quality Badge + Controls */}
         <div className="flex flex-col items-center justify-center max-w-md w-full mx-auto">
           {/* Album Cover */}
@@ -288,35 +296,37 @@ export function ExpandedPlayer({
           </div>
         </div>
 
-        {/* Right Column: Synced Lyrics or Queue */}
-        <div className="flex flex-col min-h-[320px] lg:min-h-0 h-full overflow-hidden rounded-3xl">
-          {rightMode === 'lyrics' ? (
-            <LyricsView
-              track={track}
-              currentTime={currentTime}
-              onSeek={onSeek}
-              onSaveLyrics={onSaveLyrics}
-              variant="expanded"
-            />
-          ) : (
-            <div className="h-full bg-[var(--bg-surface)]/60 backdrop-blur-md rounded-3xl border border-[var(--border-subtle)] overflow-hidden">
-              <QueuePanel
-                queue={queue}
-                queueIndex={queueIndex}
-                isPlaying={isPlaying}
-                onSelectIndex={onSelectQueueIndex}
-                onRemoveTrack={onRemoveQueueTrack}
+        {/* Right Column: Synced Lyrics or Queue (hidden when rightMode === 'none') */}
+        {rightMode !== 'none' && (
+          <div className="flex flex-col min-h-[320px] lg:min-h-0 h-full overflow-hidden rounded-3xl">
+            {rightMode === 'lyrics' ? (
+              <LyricsView
+                track={track}
+                currentTime={currentTime}
+                onSeek={onSeek}
+                onSaveLyrics={onSaveLyrics}
+                variant="expanded"
               />
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="h-full bg-[var(--bg-surface)]/60 backdrop-blur-md rounded-3xl border border-[var(--border-subtle)] overflow-hidden">
+                <QueuePanel
+                  queue={queue}
+                  queueIndex={queueIndex}
+                  isPlaying={isPlaying}
+                  onSelectIndex={onSelectQueueIndex}
+                  onRemoveTrack={onRemoveQueueTrack}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Bottom-Right Floating Switcher Pill (Lyrics / Queue like Image 13) */}
+      {/* Bottom-Right Floating Switcher Pill (Lyrics / Queue toggleable on/off) */}
       <div className="fixed bottom-6 right-6 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-[var(--bg-surface)]/80 backdrop-blur-md shadow-lg border border-[var(--border-subtle)]">
         <button
-          onClick={() => setRightMode('lyrics')}
-          title="歌詞"
+          onClick={() => toggleRightMode('lyrics')}
+          title={rightMode === 'lyrics' ? '隱藏歌詞' : '顯示歌詞'}
           className={`p-2.5 rounded-xl transition cursor-pointer ${
             rightMode === 'lyrics'
               ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'
@@ -326,8 +336,8 @@ export function ExpandedPlayer({
           <MessageSquareQuote size={18} />
         </button>
         <button
-          onClick={() => setRightMode('queue')}
-          title="播放順序"
+          onClick={() => toggleRightMode('queue')}
+          title={rightMode === 'queue' ? '隱藏播放順序' : '顯示播放順序'}
           className={`p-2.5 rounded-xl transition cursor-pointer ${
             rightMode === 'queue'
               ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'

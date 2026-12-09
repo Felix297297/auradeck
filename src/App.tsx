@@ -726,6 +726,7 @@ function DesktopApp() {
               currentTrackId={player.currentTrack?.id}
               isPlaying={player.isPlaying}
               onPlayTracks={player.playTracks}
+              onShufflePlay={handleShufflePlay}
               onOpenAlbum={(albumKey) => setActiveView({ type: 'album', albumKey })}
               onOpenArtist={(artistName) => setActiveView({ type: 'artist', artistName })}
               onOpenComposer={(composerName) => setActiveView({ type: 'composer', composerName })}
