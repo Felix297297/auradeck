@@ -1,9 +1,23 @@
 {
   "name": "AuraDeck 線上音樂播放器",
   "short_name": "AuraDeck",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#0e1118",
   "theme_color": "#446094",
-  "description": "免安裝 App、跨裝置線上本地音樂播放器與手機遙控"
+  "description": "免安裝 App、跨裝置線上本地音樂播放器與手機遙控",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

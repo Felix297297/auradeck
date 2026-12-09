@@ -1,4 +1,4 @@
-import { Library, FolderPlus, Smartphone, Sun, Moon, Music2 } from 'lucide-react';
+import { Library, FolderPlus, Smartphone, Sun, Moon } from 'lucide-react';
 
 interface SidebarProps {
   activeSection: 'library' | 'import';
@@ -28,9 +28,9 @@ export function Sidebar({
         <button
           onClick={onGoLibrary}
           title="AuraDeck 線上歌庫"
-          className="w-11 h-11 rounded-2xl bg-[var(--accent)] text-white flex items-center justify-center shadow-sm hover:opacity-90 transition cursor-pointer mb-2"
+          className="w-11 h-11 rounded-2xl overflow-hidden shadow-md hover:scale-105 transition cursor-pointer mb-2"
         >
-          <Music2 size={22} strokeWidth={2.2} />
+          <img src="./icon-192.png" alt="AuraDeck" className="w-full h-full object-cover" />
         </button>
 
         {/* Library */}

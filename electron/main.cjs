@@ -167,6 +167,7 @@ async function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: 'AuraDeck — 線上本地音樂播放器',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#0e1118',
     webPreferences: {
