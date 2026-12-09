@@ -17,6 +17,8 @@ interface ArtistDetailViewProps {
   onOpenAlbum: (albumKey: string) => void;
   onToggleFavorite: (trackId: string) => void;
   onOpenAudioInfo: (track: Track) => void;
+  onTrackContextMenu: (e: React.MouseEvent, track: Track, list: Track[], index: number) => void;
+  onAlbumContextMenu?: (e: React.MouseEvent, album: AlbumSummary) => void;
 }
 
 export function ArtistDetailView({
@@ -33,6 +35,8 @@ export function ArtistDetailView({
   onOpenAlbum,
   onToggleFavorite,
   onOpenAudioInfo,
+  onTrackContextMenu,
+  onAlbumContextMenu,
 }: ArtistDetailViewProps) {
   return (
     <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -92,6 +96,7 @@ export function ArtistDetailView({
                 <div
                   key={album.key}
                   onClick={() => onOpenAlbum(album.key)}
+                  onContextMenu={(e) => onAlbumContextMenu?.(e, album)}
                   className="group cursor-pointer"
                 >
                   <div
@@ -126,6 +131,7 @@ export function ArtistDetailView({
                 <div
                   key={track.id}
                   onClick={() => onPlayTracks(tracks, idx)}
+                  onContextMenu={(e) => onTrackContextMenu(e, track, tracks, idx)}
                   className={`group flex items-center gap-3.5 px-4 py-2.5 transition cursor-pointer ${
                     isCurrent
                       ? 'bg-[var(--accent-soft)]/70 text-[var(--accent-soft-text)]'

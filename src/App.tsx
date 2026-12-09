@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, Play, ListPlus, Info, Trash2, X } from 'lucide-react';
 import { extractFilesFromDataTransfer } from './lib/dropFiles';
 import type {
   ActiveView,
@@ -14,6 +14,7 @@ import type {
 } from './types/music';
 import {
   clearAllTracks,
+  deleteTrackRecord,
   getAllTracks,
   getTrackCoverBlob,
   requestPersistentStorage,
@@ -45,6 +46,7 @@ import { FilterModal } from './components/FilterModal';
 import { AudioInfoModal } from './components/AudioInfoModal';
 import { MobileConnectModal } from './components/MobileConnectModal';
 import { MobileRemoteView } from './components/MobileRemoteView';
+import { ContextMenu, type ContextMenuItem } from './components/ContextMenu';
 
 function stripExt(name: string): string {
   return name.replace(/\.[^/.]+$/, '').toLowerCase();
@@ -101,6 +103,11 @@ function DesktopApp() {
   const [audioInfoTrack, setAudioInfoTrack] = useState<Track | null>(null);
   const [remoteModalOpen, setRemoteModalOpen] = useState(false);
   const [remoteConnectedCount, setRemoteConnectedCount] = useState(0);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    items: ContextMenuItem[];
+  } | null>(null);
 
   const roomId = useMemo(() => getOrCreateHostRoomCode(), []);
   const player = usePlayer();
@@ -124,6 +131,107 @@ function DesktopApp() {
     setTracks([]);
     setActiveView({ type: 'library' });
   }, []);
+
+  const handleDeleteTrack = useCallback(
+    async (track: Track) => {
+      if (!window.confirm(`確定要從歌庫移除「${track.title}」嗎？\n（此操作不會刪除你電腦上的本地檔案）`)) {
+        return;
+      }
+      await deleteTrackRecord(track.id);
+      setTracks((prev) => prev.filter((t) => t.id !== track.id));
+      player.removeTrackFromQueue(track.id);
+    },
+    [player]
+  );
+
+  const handleDeleteAlbum = useCallback(
+    async (album: AlbumSummary) => {
+      if (
+        !window.confirm(
+          `確定要從歌庫移除專輯「${album.name}」（共 ${album.tracks.length} 首）嗎？\n（此操作不會刪除你電腦上的本地檔案）`
+        )
+      ) {
+        return;
+      }
+      const ids = new Set(album.tracks.map((t) => t.id));
+      await Promise.all(album.tracks.map((t) => deleteTrackRecord(t.id)));
+      setTracks((prev) => prev.filter((t) => !ids.has(t.id)));
+      for (const id of ids) {
+        player.removeTrackFromQueue(id);
+      }
+      setActiveView((cur) =>
+        cur.type === 'album' && cur.albumKey === album.key ? { type: 'library' } : cur
+      );
+    },
+    [player]
+  );
+
+  const openTrackContextMenu = useCallback(
+    (e: React.MouseEvent, track: Track, list: Track[], index: number) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        items: [
+          {
+            label: '立即播放',
+            icon: <Play size={15} />,
+            onClick: () => player.playTracks(list, index),
+          },
+          {
+            label: '加入播放佇列',
+            icon: <ListPlus size={15} />,
+            onClick: () => player.addToQueue([track]),
+          },
+          {
+            label: '音訊資訊',
+            icon: <Info size={15} />,
+            onClick: () => setAudioInfoTrack(track),
+          },
+          {
+            label: '從歌庫移除歌曲',
+            sublabel: '不會刪除本地檔案',
+            icon: <Trash2 size={15} />,
+            danger: true,
+            onClick: () => handleDeleteTrack(track),
+          },
+        ],
+      });
+    },
+    [player, handleDeleteTrack]
+  );
+
+  const openAlbumContextMenu = useCallback(
+    (e: React.MouseEvent, album: AlbumSummary) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        items: [
+          {
+            label: '播放整張專輯',
+            icon: <Play size={15} />,
+            onClick: () => player.playTracks(album.tracks, 0),
+          },
+          {
+            label: '加入播放佇列',
+            icon: <ListPlus size={15} />,
+            onClick: () => player.addToQueue(album.tracks),
+          },
+          {
+            label: `從歌庫移除專輯 (${album.tracks.length} 首)`,
+            sublabel: '不會刪除本地檔案',
+            icon: <Trash2 size={15} />,
+            danger: true,
+            onClick: () => handleDeleteAlbum(album),
+          },
+        ],
+      });
+    },
+    [player, handleDeleteAlbum]
+  );
 
   // Import local audio + matching .lrc files
   const handleImportFiles = useCallback(async (fileList: FileList | File[]) => {
@@ -724,6 +832,7 @@ function DesktopApp() {
               onOpenArtist={(artistName) => setActiveView({ type: 'artist', artistName })}
               onToggleFavorite={handleToggleFavorite}
               onOpenAudioInfo={(track) => setAudioInfoTrack(track)}
+              onTrackContextMenu={openTrackContextMenu}
             />
           ) : activeView.type === 'artist' ? (
             <ArtistDetailView
@@ -740,6 +849,8 @@ function DesktopApp() {
               onOpenAlbum={(albumKey) => setActiveView({ type: 'album', albumKey })}
               onToggleFavorite={handleToggleFavorite}
               onOpenAudioInfo={(track) => setAudioInfoTrack(track)}
+              onTrackContextMenu={openTrackContextMenu}
+              onAlbumContextMenu={openAlbumContextMenu}
             />
           ) : activeView.type === 'composer' ? (
             <ArtistDetailView
@@ -755,6 +866,7 @@ function DesktopApp() {
               onOpenAlbum={(albumKey) => setActiveView({ type: 'album', albumKey })}
               onToggleFavorite={handleToggleFavorite}
               onOpenAudioInfo={(track) => setAudioInfoTrack(track)}
+              onTrackContextMenu={openTrackContextMenu}
             />
           ) : (
             <LibraryView
@@ -781,6 +893,8 @@ function DesktopApp() {
               onOpenComposer={(composerName) => setActiveView({ type: 'composer', composerName })}
               onToggleFavorite={handleToggleFavorite}
               onOpenAudioInfo={(track) => setAudioInfoTrack(track)}
+              onTrackContextMenu={openTrackContextMenu}
+              onAlbumContextMenu={openAlbumContextMenu}
             />
           )}
         </main>
@@ -940,6 +1054,16 @@ function DesktopApp() {
           roomId={roomId}
           remoteConnectedCount={remoteConnectedCount}
           onClose={() => setRemoteModalOpen(false)}
+        />
+      )}
+
+      {/* Right-Click Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={contextMenu.items}
+          onClose={() => setContextMenu(null)}
         />
       )}
     </div>

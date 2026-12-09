@@ -14,6 +14,7 @@ interface AlbumDetailViewProps {
   onOpenArtist: (artistName: string) => void;
   onToggleFavorite: (trackId: string) => void;
   onOpenAudioInfo: (track: Track) => void;
+  onTrackContextMenu: (e: React.MouseEvent, track: Track, list: Track[], index: number) => void;
 }
 
 export function AlbumDetailView({
@@ -27,6 +28,7 @@ export function AlbumDetailView({
   onOpenArtist,
   onToggleFavorite,
   onOpenAudioInfo,
+  onTrackContextMenu,
 }: AlbumDetailViewProps) {
   return (
     <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -134,6 +136,7 @@ export function AlbumDetailView({
                 <div
                   key={track.id}
                   onClick={() => onPlayTracks(album.tracks, idx)}
+                  onContextMenu={(e) => onTrackContextMenu(e, track, album.tracks, idx)}
                   className={`group grid grid-cols-[44px_1fr_140px_80px_68px_64px] max-sm:grid-cols-[36px_1fr_64px_52px] items-center px-3 py-3 rounded-xl text-sm transition cursor-pointer ${
                     isCurrent
                       ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)] font-medium'

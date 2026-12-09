@@ -55,6 +55,8 @@ interface LibraryViewProps {
   onOpenComposer: (composerName: string) => void;
   onToggleFavorite: (trackId: string) => void;
   onOpenAudioInfo: (track: Track) => void;
+  onTrackContextMenu: (e: React.MouseEvent, track: Track, list: Track[], index: number) => void;
+  onAlbumContextMenu: (e: React.MouseEvent, album: AlbumSummary) => void;
 }
 
 const SORT_MENU_ITEMS: { value: SortOption; label: string; icon: React.ReactNode }[] = [
@@ -98,6 +100,8 @@ export function LibraryView({
   onOpenComposer,
   onToggleFavorite,
   onOpenAudioInfo,
+  onTrackContextMenu,
+  onAlbumContextMenu,
 }: LibraryViewProps) {
   const [sortOpen, setSortOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
@@ -280,6 +284,7 @@ export function LibraryView({
                 <div
                   key={album.key}
                   onClick={() => onOpenAlbum(album.key)}
+                  onContextMenu={(e) => onAlbumContextMenu(e, album)}
                   className="group cursor-pointer flex flex-col"
                 >
                   <div
@@ -348,6 +353,7 @@ export function LibraryView({
                     <div
                       key={track.id}
                       onClick={() => onPlayTracks(filteredTracks, idx)}
+                      onContextMenu={(e) => onTrackContextMenu(e, track, filteredTracks, idx)}
                       className={`group grid grid-cols-[44px_1fr_140px_140px_76px_64px_64px] max-md:grid-cols-[36px_1fr_70px_54px] items-center px-4 py-2.5 text-sm transition cursor-pointer ${
                         isCurrent
                           ? 'bg-[var(--accent-soft)]/70 text-[var(--accent-soft-text)]'
