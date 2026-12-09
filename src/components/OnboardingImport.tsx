@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { extractFilesFromDataTransfer } from '../lib/dropFiles';
 import {
   UploadCloud,
   FolderOpen,
@@ -33,9 +34,11 @@ export function OnboardingImport({
 
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      await onImportFiles(e.dataTransfer.files);
+    const extracted = await extractFilesFromDataTransfer(e.dataTransfer);
+    if (extracted.length > 0) {
+      await onImportFiles(extracted);
       if (isModal && onClose) onClose();
     }
   };

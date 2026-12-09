@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlayMode, Track } from '../types/music';
 import { getTrackAudioBlob } from '../lib/db';
 import { inferAudioMimeType } from '../lib/audioParser';
+import {
+  getCachedTranscodedBlob,
+  needsTranscoding,
+  transcodeToPlayableWav,
+} from '../lib/audioTranscoder';
 
 export interface PlayerController {
   currentTrack: Track | null;
@@ -13,6 +18,7 @@ export interface PlayerController {
   volume: number;
   isMuted: boolean;
   playMode: PlayMode;
+  isDecoding: boolean;
   playbackError: string | null;
   clearPlaybackError: () => void;
   analyser: AnalyserNode | null;
@@ -44,6 +50,7 @@ export function usePlayer(): PlayerController {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isDecoding, setIsDecoding] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [analyserState, setAnalyserState] = useState<AnalyserNode | null>(null);
 
@@ -99,26 +106,13 @@ export function usePlayer(): PlayerController {
 
     const reqId = ++playRequestIdRef.current;
     setPlaybackError(null);
+    setIsDecoding(false);
 
-    try {
-      const rawBlob = await getTrackAudioBlob(track.id);
-      if (reqId !== playRequestIdRef.current) return; // superseded by newer click
-
-      if (!rawBlob) {
-        setPlaybackError(`找不到音檔「${track.title}」，請嘗試重新匯入。`);
-        setIsPlaying(false);
-        return;
-      }
-
-      // Ensure the blob has a valid audio MIME type so browsers decode FLAC/M4A/MP3 reliably
-      const mimeType = inferAudioMimeType(track.fileName, rawBlob.type);
-      const playableBlob =
-        rawBlob.type === mimeType ? rawBlob : rawBlob.slice(0, rawBlob.size, mimeType);
-
+    const playBlobUrl = async (blob: Blob) => {
       if (activeObjectUrlRef.current) {
         URL.revokeObjectURL(activeObjectUrlRef.current);
       }
-      const url = URL.createObjectURL(playableBlob);
+      const url = URL.createObjectURL(blob);
       activeObjectUrlRef.current = url;
 
       audio.pause();
@@ -136,13 +130,60 @@ export function usePlayer(): PlayerController {
           setIsPlaying(true);
         }
       }
+    };
+
+    try {
+      const rawBlob = await getTrackAudioBlob(track.id);
+      if (reqId !== playRequestIdRef.current) return;
+
+      if (!rawBlob) {
+        setPlaybackError(`找不到音檔「${track.title}」，請嘗試重新匯入。`);
+        setIsPlaying(false);
+        return;
+      }
+
+      // Check cached transcoded WAV first
+      const cachedWav = getCachedTranscodedBlob(track.id);
+      if (cachedWav) {
+        await playBlobUrl(cachedWav);
+        return;
+      }
+
+      // If known ALAC / unsupported codec, decode directly via FFmpeg WASM
+      if (needsTranscoding(track)) {
+        setIsDecoding(true);
+        const wavBlob = await transcodeToPlayableWav(track.id, rawBlob, track.fileName);
+        if (reqId !== playRequestIdRef.current) return;
+        setIsDecoding(false);
+        await playBlobUrl(wavBlob);
+        return;
+      }
+
+      // Standard native browser playback
+      const mimeType = inferAudioMimeType(track.fileName, rawBlob.type);
+      const playableBlob =
+        rawBlob.type === mimeType ? rawBlob : rawBlob.slice(0, rawBlob.size, mimeType);
+
+      try {
+        await playBlobUrl(playableBlob);
+      } catch (nativeErr) {
+        if (reqId !== playRequestIdRef.current) return;
+        // Automatic fallback to FFmpeg WASM if browser rejects codec
+        if (nativeErr instanceof Error && nativeErr.name === 'NotSupportedError') {
+          setIsDecoding(true);
+          const wavBlob = await transcodeToPlayableWav(track.id, rawBlob, track.fileName);
+          if (reqId !== playRequestIdRef.current) return;
+          setIsDecoding(false);
+          await playBlobUrl(wavBlob);
+          return;
+        }
+        throw nativeErr;
+      }
     } catch (err) {
       if (reqId !== playRequestIdRef.current) return;
+      setIsDecoding(false);
       console.error('Playback error for', track.fileName, err);
-      const msg =
-        err instanceof Error && err.name === 'NotSupportedError'
-          ? `瀏覽器不支援此音訊編碼 (${track.format} / ${track.codec})，建議使用 FLAC、MP3、M4A (AAC)、WAV 或 OGG。`
-          : `無法播放「${track.title}」：${err instanceof Error ? err.message : '未知錯誤'}`;
+      const msg = `無法播放「${track.title}」：${err instanceof Error ? err.message : '未知錯誤'}`;
       setPlaybackError(msg);
       setIsPlaying(false);
     }
@@ -218,10 +259,9 @@ export function usePlayer(): PlayerController {
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onError = () => {
+      // Code 4 (MEDIA_ERR_SRC_NOT_SUPPORTED) is handled in loadAndPlayTrack via automatic WASM transcoding
       const code = audio.error?.code;
-      if (code === 4) {
-        setPlaybackError('瀏覽器無法解碼此音訊格式（例如 ALAC/APE/WMA），請改用 FLAC、MP3、AAC/M4A 或 WAV。');
-      } else if (code) {
+      if (code && code !== 4) {
         setPlaybackError(`音訊播放發生錯誤 (代碼 ${code})`);
       }
       setIsPlaying(false);
@@ -386,6 +426,7 @@ export function usePlayer(): PlayerController {
     volume,
     isMuted,
     playMode,
+    isDecoding,
     playbackError,
     clearPlaybackError: () => setPlaybackError(null),
     analyser: analyserState,

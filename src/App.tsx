@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
+import { extractFilesFromDataTransfer } from './lib/dropFiles';
 import type {
   ActiveView,
   AlbumSummary,
@@ -627,10 +628,13 @@ function DesktopApp() {
     <div
       className="h-dvh w-screen flex flex-col overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)]"
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        if (tracks.length > 0 && e.dataTransfer.files?.length) {
+      onDrop={async (e) => {
+        if (tracks.length > 0 && (e.dataTransfer.items?.length || e.dataTransfer.files?.length)) {
           e.preventDefault();
-          handleImportFiles(e.dataTransfer.files);
+          const extracted = await extractFilesFromDataTransfer(e.dataTransfer);
+          if (extracted.length > 0) {
+            handleImportFiles(extracted);
+          }
         }
       }}
     >
@@ -846,6 +850,14 @@ function DesktopApp() {
           }}
           onClose={() => setFilterOpen(false)}
         />
+      )}
+
+      {/* Decoding ALAC / Lossless Indicator */}
+      {player.isDecoding && (
+        <div className="fixed top-4 right-4 z-[60] bg-[var(--accent)] text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-medium">
+          <Loader2 size={15} className="animate-spin" />
+          <span>正在無損解碼音檔（ALAC / 特殊格式）...</span>
+        </div>
       )}
 
       {/* Playback Error Toast */}
