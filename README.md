@@ -6,6 +6,7 @@
 
 [![Live Demo](https://img.shields.io/badge/線上即用-GitHub%20Pages-446094?style=for-the-badge&logo=githubpages&logoColor=white)](https://felix297297.github.io/auradeck/)
 [![Windows Release](https://img.shields.io/badge/下載-Windows%20x64%20.exe-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Felix297297/auradeck/releases/latest)
+[![Notion Guide](https://img.shields.io/badge/使用教學-Notion-000000?style=for-the-badge&logo=notion&logoColor=white)](https://feline-lillipilli-14f.notion.site/AuraDeck-4311f38eb70f80dfb500cf790297ea5b?source=copy_link)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
@@ -21,6 +22,7 @@
 | :--- | :--- | :--- |
 | **線上網頁版（推薦）** | 任何電腦、平板或手機打開瀏覽器即用，支援加至主畫面（PWA） | [felix297297.github.io/auradeck](https://felix297297.github.io/auradeck/) |
 | **Windows 單一執行檔** | 免安裝 Node.js 或任何環境，下載 `AuraDeck-Windows-x64.exe` 雙擊即用 | [前往 Releases 下載](https://github.com/Felix297297/auradeck/releases/latest) |
+| **完整圖文教學** | 詳細使用教學、功能介紹與手機遙控配對說明 | [前往 Notion 教學頁](https://feline-lillipilli-14f.notion.site/AuraDeck-4311f38eb70f80dfb500cf790297ea5b?source=copy_link) |
 
 ---
 
