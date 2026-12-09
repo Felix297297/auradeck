@@ -1,10 +1,11 @@
-import { Library, FolderPlus, Smartphone, Sun, Moon } from 'lucide-react';
+import { Library, FolderPlus, Smartphone, Sun, Moon, Trash2 } from 'lucide-react';
 
 interface SidebarProps {
   activeSection: 'library' | 'import';
   onGoLibrary: () => void;
   onOpenImport: () => void;
   onOpenRemote: () => void;
+  onClearLibrary: () => void;
   remoteConnectedCount: number;
   isDark: boolean;
   onToggleTheme: () => void;
@@ -16,6 +17,7 @@ export function Sidebar({
   onGoLibrary,
   onOpenImport,
   onOpenRemote,
+  onClearLibrary,
   remoteConnectedCount,
   isDark,
   onToggleTheme,
@@ -103,8 +105,23 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Bottom Theme Toggle */}
-      <div className="flex flex-col items-center gap-2 w-full px-2">
+      {/* Bottom Theme Toggle & Clear Library */}
+      <div className="flex flex-col items-center gap-3 w-full px-2">
+        {trackCount > 0 && (
+          <button
+            onClick={onClearLibrary}
+            title="清空歌庫資料"
+            className="group flex flex-col items-center gap-1 w-full cursor-pointer"
+          >
+            <div className="w-12 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] group-hover:bg-rose-500/15 group-hover:text-rose-500 transition-colors">
+              <Trash2 size={18} />
+            </div>
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] group-hover:text-rose-500">
+              清空
+            </span>
+          </button>
+        )}
+
         <button
           onClick={onToggleTheme}
           title={isDark ? '切換至淺色模式' : '切換至深色模式'}

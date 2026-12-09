@@ -13,8 +13,10 @@ import type {
   Track,
 } from './types/music';
 import {
+  clearAllTracks,
   getAllTracks,
   getTrackCoverBlob,
+  requestPersistentStorage,
   saveTrackRecord,
   updateTrackFields,
 } from './lib/db';
@@ -105,11 +107,22 @@ function DesktopApp() {
 
   // Load persisted tracks from IndexedDB on mount
   useEffect(() => {
+    requestPersistentStorage();
     getAllTracks()
       .then((loaded) => {
         setTracks(loaded);
       })
+      .catch((err) => {
+        console.error('Failed to load saved library:', err);
+      })
       .finally(() => setLoadingDb(false));
+  }, []);
+
+  const handleClearLibrary = useCallback(async () => {
+    if (!window.confirm('確定要清空整個歌庫嗎？此操作不會刪除你電腦原本的音檔。')) return;
+    await clearAllTracks();
+    setTracks([]);
+    setActiveView({ type: 'library' });
   }, []);
 
   // Import local audio + matching .lrc files
@@ -680,6 +693,7 @@ function DesktopApp() {
           onGoLibrary={() => setActiveView({ type: 'library' })}
           onOpenImport={() => setShowImportModal(true)}
           onOpenRemote={() => setRemoteModalOpen(true)}
+          onClearLibrary={handleClearLibrary}
           remoteConnectedCount={remoteConnectedCount}
           isDark={isDark}
           onToggleTheme={() => setIsDark((d) => !d)}
