@@ -1,0 +1,342 @@
+import { useState } from 'react';
+import {
+  X,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Shuffle,
+  Repeat,
+  Repeat1,
+  Volume2,
+  VolumeX,
+  Volume1,
+  MessageSquareQuote,
+  ListMusic,
+  AudioLines,
+  Heart,
+} from 'lucide-react';
+import type { PlayMode, Track } from '../types/music';
+import { CoverArt } from './CoverArt';
+import { LyricsView } from './LyricsView';
+import { QueuePanel } from './QueuePanel';
+import { formatQualityBadge, formatTime } from '../lib/format';
+
+interface ExpandedPlayerProps {
+  track: Track;
+  queue: Track[];
+  queueIndex: number;
+  isPlaying: boolean;
+  currentTime: number;
+  duration: number;
+  volume: number;
+  isMuted: boolean;
+  playMode: PlayMode;
+  onClose: () => void;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onSeek: (time: number) => void;
+  onVolumeChange: (vol: number) => void;
+  onToggleMute: () => void;
+  onSetPlayMode: (mode: PlayMode) => void;
+  onToggleFavorite: (trackId: string) => void;
+  onSaveLyrics: (trackId: string, lyrics: string) => Promise<void>;
+  onSelectQueueIndex: (index: number) => void;
+  onRemoveQueueTrack: (trackId: string) => void;
+  onOpenAlbum: (albumKey: string) => void;
+  onOpenArtist: (artistName: string) => void;
+  onOpenAudioInfo: (track: Track) => void;
+}
+
+export function ExpandedPlayer({
+  track,
+  queue,
+  queueIndex,
+  isPlaying,
+  currentTime,
+  duration,
+  volume,
+  isMuted,
+  playMode,
+  onClose,
+  onTogglePlay,
+  onPrev,
+  onNext,
+  onSeek,
+  onVolumeChange,
+  onToggleMute,
+  onSetPlayMode,
+  onToggleFavorite,
+  onSaveLyrics,
+  onSelectQueueIndex,
+  onRemoveQueueTrack,
+  onOpenAlbum,
+  onOpenArtist,
+  onOpenAudioInfo,
+}: ExpandedPlayerProps) {
+  const [rightMode, setRightMode] = useState<'lyrics' | 'queue'>('lyrics');
+
+  const effectiveVol = isMuted ? 0 : volume;
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const [c1, c2, c3] = track.dominantColors ?? ['#647fc4', '#8b73b8', '#446094'];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[var(--bg-app)] flex flex-col overflow-hidden select-none">
+      {/* Lush Ambient Blurred Cover Background matching Image 13 */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div
+          className="absolute -top-1/4 -left-1/4 w-[70vw] h-[70vw] rounded-full blur-[120px] opacity-35 dark:opacity-45 animate-ambient"
+          style={{ background: c1 }}
+        />
+        <div
+          className="absolute top-1/4 -right-1/4 w-[65vw] h-[65vw] rounded-full blur-[130px] opacity-30 dark:opacity-40 animate-ambient"
+          style={{ background: c2, animationDelay: '-5s' }}
+        />
+        <div
+          className="absolute -bottom-1/3 left-1/4 w-[60vw] h-[60vw] rounded-full blur-[120px] opacity-25 dark:opacity-35"
+          style={{ background: c3 }}
+        />
+        <div className="absolute inset-0 bg-[var(--bg-app)]/55 backdrop-blur-3xl" />
+      </div>
+
+      {/* Top Floating Bar: Close on left, Volume pill on right (like Image 13) */}
+      <div className="relative z-10 px-6 pt-5 pb-2 flex items-center justify-between">
+        <button
+          onClick={onClose}
+          title="關閉全螢幕播放器"
+          className="w-10 h-10 rounded-full bg-[var(--bg-surface)]/75 hover:bg-[var(--bg-surface)] backdrop-blur-md text-[var(--text-primary)] flex items-center justify-center shadow-sm transition cursor-pointer"
+        >
+          <X size={20} />
+        </button>
+
+        {/* Top-Right Volume Pill */}
+        <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[var(--bg-surface)]/75 backdrop-blur-md shadow-sm w-52">
+          <button
+            onClick={onToggleMute}
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            {effectiveVol === 0 ? (
+              <VolumeX size={16} />
+            ) : effectiveVol < 0.5 ? (
+              <Volume1 size={16} />
+            ) : (
+              <Volume2 size={16} />
+            )}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={effectiveVol}
+            onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+            className="m3-slider flex-1"
+            style={{
+              background: `linear-gradient(to right, var(--accent) ${effectiveVol * 100}%, rgba(120,140,185,0.28) ${effectiveVol * 100}%)`,
+              height: '6px',
+              borderRadius: '9999px',
+            }}
+          />
+          <Volume2 size={16} className="text-[var(--text-secondary)] opacity-70" />
+        </div>
+      </div>
+
+      {/* Main Two-Column Content */}
+      <div className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-2 gap-8 px-6 sm:px-12 lg:px-16 pb-10 pt-2 min-h-0 overflow-y-auto lg:overflow-hidden">
+        {/* Left Column: Big Cover Art + Track Info + Scrubber + Quality Badge + Controls */}
+        <div className="flex flex-col items-center justify-center max-w-md w-full mx-auto">
+          {/* Album Cover */}
+          <div
+            className="w-full max-w-[360px] aspect-square rounded-3xl bg-white/80 dark:bg-white/10 p-2 shadow-2xl mb-6 transition-transform duration-300"
+            style={{
+              transform: isPlaying ? 'scale(1)' : 'scale(0.96)',
+            }}
+          >
+            <CoverArt
+              src={track.coverUrl}
+              alt={track.title}
+              className="w-full h-full rounded-2xl"
+              iconSize={84}
+            />
+          </div>
+
+          {/* Track Title + Favorite */}
+          <div className="w-full max-w-[360px] flex items-start justify-between gap-3 mb-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug truncate">
+              {track.title}
+            </h1>
+            <button
+              onClick={() => onToggleFavorite(track.id)}
+              className={`p-1.5 rounded-full transition cursor-pointer shrink-0 ${
+                track.isFavorite ? 'text-rose-500' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+              title="收藏"
+            >
+              <Heart size={20} fill={track.isFavorite ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+
+          {/* Clickable Artist · Clickable Album */}
+          <div className="w-full max-w-[360px] flex items-center gap-1.5 text-sm text-[var(--text-secondary)] truncate mb-5">
+            <button
+              onClick={() => {
+                onOpenArtist(track.artist);
+                onClose();
+              }}
+              className="hover:text-[var(--accent)] hover:underline truncate cursor-pointer"
+            >
+              {track.artist}
+            </button>
+            <span>·</span>
+            <button
+              onClick={() => {
+                onOpenAlbum(`${track.album}|||${track.albumArtist || track.artist}`);
+                onClose();
+              }}
+              className="hover:text-[var(--accent)] hover:underline truncate cursor-pointer"
+            >
+              {track.album}
+            </button>
+          </div>
+
+          {/* Scrubber */}
+          <div className="w-full max-w-[360px] mb-2">
+            <input
+              type="range"
+              min={0}
+              max={duration || 1}
+              step={0.1}
+              value={Math.min(currentTime, duration || 1)}
+              onChange={(e) => onSeek(parseFloat(e.target.value))}
+              className="m3-slider w-full"
+              style={{
+                background: `linear-gradient(to right, var(--accent) ${progressPct}%, rgba(120,140,185,0.28) ${progressPct}%)`,
+                height: '6px',
+                borderRadius: '9999px',
+              }}
+            />
+          </div>
+
+          {/* Timestamps + Clickable Audio Quality Badge (like Image 13) */}
+          <div className="w-full max-w-[360px] flex items-center justify-between text-xs text-[var(--text-secondary)] tabular-nums mb-6">
+            <span>{formatTime(currentTime)}</span>
+            <button
+              onClick={() => onOpenAudioInfo(track)}
+              title="查看詳細音訊資訊"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-surface)]/75 hover:bg-[var(--bg-surface)] text-[11px] font-medium text-[var(--text-primary)] shadow-xs transition cursor-pointer"
+            >
+              <AudioLines size={12} className="text-[var(--accent)]" />
+              {formatQualityBadge(track)}
+            </button>
+            <span>{formatTime(duration)}</span>
+          </div>
+
+          {/* Playback Controls Row matching Image 13 */}
+          <div className="w-full max-w-[360px] flex items-center justify-between gap-2">
+            <button
+              onClick={() => onSetPlayMode(playMode === 'shuffle' ? 'sequential' : 'shuffle')}
+              title="隨機播放"
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center transition cursor-pointer ${
+                playMode === 'shuffle'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60'
+              }`}
+            >
+              <Shuffle size={19} />
+            </button>
+
+            <button
+              onClick={onPrev}
+              title="上一首"
+              className="w-14 h-12 rounded-2xl bg-[var(--accent-soft)]/70 hover:bg-[var(--accent-soft)] text-[var(--text-primary)] flex items-center justify-center transition cursor-pointer"
+            >
+              <SkipBack size={20} fill="currentColor" />
+            </button>
+
+            <button
+              onClick={onTogglePlay}
+              title={isPlaying ? '暫停' : '播放'}
+              className="w-20 h-14 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white flex items-center justify-center shadow-lg transition active:scale-95 cursor-pointer"
+            >
+              {isPlaying ? (
+                <Pause size={24} fill="currentColor" />
+              ) : (
+                <Play size={24} fill="currentColor" className="ml-0.5" />
+              )}
+            </button>
+
+            <button
+              onClick={onNext}
+              title="下一首"
+              className="w-14 h-12 rounded-2xl bg-[var(--accent-soft)]/70 hover:bg-[var(--accent-soft)] text-[var(--text-primary)] flex items-center justify-center transition cursor-pointer"
+            >
+              <SkipForward size={20} fill="currentColor" />
+            </button>
+
+            <button
+              onClick={() => onSetPlayMode(playMode === 'repeat-one' ? 'sequential' : 'repeat-one')}
+              title={playMode === 'repeat-one' ? '單曲循環中' : '切換單曲循環'}
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center transition cursor-pointer ${
+                playMode === 'repeat-one'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60'
+              }`}
+            >
+              {playMode === 'repeat-one' ? <Repeat1 size={19} /> : <Repeat size={19} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Right Column: Synced Lyrics or Queue */}
+        <div className="flex flex-col min-h-[320px] lg:min-h-0 h-full overflow-hidden rounded-3xl">
+          {rightMode === 'lyrics' ? (
+            <LyricsView
+              track={track}
+              currentTime={currentTime}
+              onSeek={onSeek}
+              onSaveLyrics={onSaveLyrics}
+              variant="expanded"
+            />
+          ) : (
+            <div className="h-full bg-[var(--bg-surface)]/60 backdrop-blur-md rounded-3xl border border-[var(--border-subtle)] overflow-hidden">
+              <QueuePanel
+                queue={queue}
+                queueIndex={queueIndex}
+                isPlaying={isPlaying}
+                onSelectIndex={onSelectQueueIndex}
+                onRemoveTrack={onRemoveQueueTrack}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom-Right Floating Switcher Pill (Lyrics / Queue like Image 13) */}
+      <div className="fixed bottom-6 right-6 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-[var(--bg-surface)]/80 backdrop-blur-md shadow-lg border border-[var(--border-subtle)]">
+        <button
+          onClick={() => setRightMode('lyrics')}
+          title="歌詞"
+          className={`p-2.5 rounded-xl transition cursor-pointer ${
+            rightMode === 'lyrics'
+              ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <MessageSquareQuote size={18} />
+        </button>
+        <button
+          onClick={() => setRightMode('queue')}
+          title="播放順序"
+          className={`p-2.5 rounded-xl transition cursor-pointer ${
+            rightMode === 'queue'
+              ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <ListMusic size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}

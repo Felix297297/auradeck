@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-app: #f5f7fc;
+    --bg-rail: #edf0f8;
+    --bg-surface: #ffffff;
+    --bg-surface-2: #eef1f9;
+    --bg-surface-hover: #e5eaf5;
+    --bg-player: #eff2fa;
+    --border-subtle: rgba(70, 97, 150, 0.12);
+    --text-primary: #1a2030;
+    --text-secondary: #5a647a;
+    --text-muted: #848ea3;
+    --accent: #446094;
+    --accent-hover: #385282;
+    --accent-soft: #dce5f8;
+    --accent-soft-text: #2e487a;
+    --pill-inactive: #eef1f8;
+    --shadow-card: 0 8px 28px -8px rgba(45, 65, 110, 0.14);
+  }
+
+  .dark {
+    --bg-app: #0e1118;
+    --bg-rail: #131722;
+    --bg-surface: #181d2a;
+    --bg-surface-2: #1f2637;
+    --bg-surface-hover: #273046;
+    --bg-player: #141925;
+    --border-subtle: rgba(160, 180, 225, 0.1);
+    --text-primary: #edf1fa;
+    --text-secondary: #9aa6c0;
+    --text-muted: #6c7791;
+    --accent: #6c8ed6;
+    --accent-hover: #7f9fe0;
+    --accent-soft: rgba(108, 142, 214, 0.2);
+    --accent-soft-text: #b7ccf8;
+    --pill-inactive: #1c2231;
+    --shadow-card: 0 12px 32px -10px rgba(0, 0, 0, 0.55);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    overflow: hidden;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 136, 170, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 136, 170, 0.45);
+}
+
+/* Equalizer bar animation */
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: eq-bar 0.75s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.eq-bar-2 {
+  animation: eq-bar 0.55s ease-in-out 0.18s infinite;
+  transform-origin: bottom;
+}
+.eq-bar-3 {
+  animation: eq-bar 0.68s ease-in-out 0.34s infinite;
+  transform-origin: bottom;
+}
+
+/* Ambient gradient floating animation for expanded player */
+@keyframes ambient-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -3%, 0) scale(1.06);
+  }
+}
+
+.animate-ambient {
+  animation: ambient-float 16s ease-in-out infinite;
+}
+
+/* Material You vertical-pill slider styling */
+input[type='range'].m3-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].m3-slider:focus {
+  outline: none;
+}
+
+input[type='range'].m3-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+}
+
+input[type='range'].m3-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 4px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--accent);
+  margin-top: -7px;
+  box-shadow: 0 0 0 3px var(--bg-player);
+  transition: transform 0.15s ease, width 0.15s ease;
+}
+
+input[type='range'].m3-slider:hover::-webkit-slider-thumb {
+  transform: scaleY(1.15);
+  width: 5px;
+}
+
+/* Apple Music style mobile slider */
+input[type='range'].ios-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].ios-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+}
+
+input[type='range'].ios-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  margin-top: -4px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].ios-slider:active::-webkit-slider-thumb {
+  transform: scale(1.3);
+}
