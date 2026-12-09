@@ -112,8 +112,8 @@ function startEmbeddedServer() {
         const text = data.toString();
         try {
           const parsed = JSON.parse(text);
-          if (role === 'host' && parsed.type === 'state') {
-            room.lastState = text;
+          if (role === 'host' && (parsed.type === 'state' || parsed.type === 'covers')) {
+            if (parsed.type === 'state') room.lastState = text;
             for (const r of room.remotes) {
               if (r.readyState === WebSocket.OPEN) r.send(text);
             }

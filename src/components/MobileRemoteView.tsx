@@ -43,8 +43,14 @@ type MobileSubView =
 
 export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
   const [state, setState] = useState<RemotePlayerState | null>(null);
+  const [coverMap, setCoverMap] = useState<Record<string, string>>({});
   const [connected, setConnected] = useState(false);
   const [hostConnected, setHostConnected] = useState(false);
+
+  // Batch & deduplicate cover requests as cards scroll into view
+  const requestedKeysRef = useRef<Set<string>>(new Set());
+  const pendingBatchRef = useRef<Set<string>>(new Set());
+  const batchTimerRef = useRef<number | null>(null);
 
   // Whether the full-screen Apple Music style player (Image 1) is expanded
   const [playerExpanded, setPlayerExpanded] = useState(false);
@@ -71,6 +77,9 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
           setLocalTime(nextState.currentTime);
         }
       },
+      onCovers: (incoming) => {
+        setCoverMap((prev) => ({ ...prev, ...incoming }));
+      },
       onStatusChange: (status) => {
         setConnected(status.connected);
         setHostConnected(status.hostConnected);
@@ -90,6 +99,26 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
 
   const send = (cmd: RemoteCommand) => {
     syncRef.current?.sendCommand(cmd);
+  };
+
+  const requestCover = (albumKey: string) => {
+    if (!albumKey || requestedKeysRef.current.has(albumKey)) return;
+    requestedKeysRef.current.add(albumKey);
+    pendingBatchRef.current.add(albumKey);
+    if (batchTimerRef.current === null) {
+      batchTimerRef.current = window.setTimeout(() => {
+        batchTimerRef.current = null;
+        const batch = Array.from(pendingBatchRef.current);
+        pendingBatchRef.current.clear();
+        // Send in chunks of 16 for snappy progressive loading
+        for (let i = 0; i < batch.length; i += 16) {
+          syncRef.current?.sendCommand({
+            type: 'request-covers',
+            albumKeys: batch.slice(i, i + 16),
+          });
+        }
+      }, 60);
+    }
   };
 
   const track = state?.currentTrack ?? null;
@@ -113,13 +142,16 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
   }, [library, searchQuery]);
 
   const albums = useMemo(() => {
-    const map = new Map<string, { name: string; artist: string; tracks: RemoteLibraryTrack[] }>();
+    const map = new Map<
+      string,
+      { key: string; name: string; artist: string; tracks: RemoteLibraryTrack[] }
+    >();
     for (const t of filteredSongs) {
       const artist = t.albumArtist || t.artist;
-      const key = `${t.album}|||${artist}`;
+      const key = t.albumKey || `${t.album}|||${artist}`;
       let entry = map.get(key);
       if (!entry) {
-        entry = { name: t.album, artist, tracks: [] };
+        entry = { key, name: t.album, artist, tracks: [] };
         map.set(key, entry);
       }
       entry.tracks.push(t);
@@ -134,7 +166,11 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
       list.push(t);
       map.set(t.artist, list);
     }
-    return Array.from(map.entries()).map(([name, tracks]) => ({ name, tracks }));
+    return Array.from(map.entries()).map(([name, tracks]) => ({
+      name,
+      coverKey: tracks[0]?.albumKey || `${tracks[0]?.album}|||${tracks[0]?.albumArtist || name}`,
+      tracks,
+    }));
   }, [filteredSongs]);
 
   const composers = useMemo(() => {
@@ -317,13 +353,17 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
                   <button
                     key={t.id}
                     onClick={() => handlePlayFromList(filteredSongs, t.id)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition cursor-pointer ${
+                    className={`w-full flex items-center gap-3 p-2.5 rounded-2xl text-left transition cursor-pointer ${
                       isCurrent ? 'bg-sky-500/20 text-sky-300' : 'hover:bg-white/8'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                      <Music size={18} className={isCurrent ? 'text-sky-400' : 'text-white/55'} />
-                    </div>
+                    <RemoteCoverThumb
+                      albumKey={t.albumKey || `${t.album}|||${t.albumArtist || t.artist}`}
+                      src={coverMap[t.albumKey || `${t.album}|||${t.albumArtist || t.artist}`]}
+                      onVisible={requestCover}
+                      className="w-11 h-11 rounded-xl shrink-0"
+                      iconSize={18}
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold truncate">{t.title}</div>
                       <div className="text-xs text-white/55 truncate">
@@ -341,13 +381,19 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
             <div className="grid grid-cols-2 gap-3">
               {albums.map((alb) => (
                 <button
-                  key={`${alb.name}-${alb.artist}`}
+                  key={alb.key}
                   onClick={() => setSubView({ type: 'album', name: alb.name, artist: alb.artist })}
-                  className="p-3.5 rounded-2xl bg-white/6 hover:bg-white/10 text-left transition cursor-pointer"
+                  className="p-3 rounded-2xl bg-white/6 hover:bg-white/10 text-left transition cursor-pointer"
                 >
-                  <div className="w-full aspect-square rounded-xl bg-gradient-to-br from-indigo-500/30 to-sky-500/20 flex items-center justify-center mb-2.5 relative">
-                    <Disc3 size={38} className="text-white/55" />
-                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-semibold">
+                  <div className="w-full aspect-square rounded-xl overflow-hidden mb-2.5 relative">
+                    <RemoteCoverThumb
+                      albumKey={alb.key}
+                      src={coverMap[alb.key]}
+                      onVisible={requestCover}
+                      className="w-full h-full rounded-xl"
+                      iconSize={38}
+                    />
+                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-xs text-[10px] font-semibold text-white">
                       ♪ {alb.tracks.length}
                     </span>
                   </div>
@@ -362,10 +408,17 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
                 <button
                   key={art.name}
                   onClick={() => setSubView({ type: 'artist', name: art.name })}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white/6 hover:bg-white/10 transition cursor-pointer"
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl bg-white/6 hover:bg-white/10 transition cursor-pointer"
                 >
-                  <span className="text-sm font-semibold truncate">{art.name}</span>
-                  <span className="text-xs text-white/50">{art.tracks.length} 首</span>
+                  <RemoteCoverThumb
+                    albumKey={art.coverKey}
+                    src={coverMap[art.coverKey]}
+                    onVisible={requestCover}
+                    className="w-11 h-11 rounded-full shrink-0"
+                    iconSize={20}
+                  />
+                  <span className="flex-1 text-left text-sm font-semibold truncate">{art.name}</span>
+                  <span className="text-xs text-white/50 shrink-0">{art.tracks.length} 首</span>
                 </button>
               ))}
             </div>
@@ -745,6 +798,51 @@ export function MobileRemoteView({ roomId }: MobileRemoteViewProps) {
             </button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function RemoteCoverThumb({
+  albumKey,
+  src,
+  onVisible,
+  className,
+  iconSize = 24,
+}: {
+  albumKey: string;
+  src?: string;
+  onVisible: (albumKey: string) => void;
+  className: string;
+  iconSize?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (src || !albumKey || !ref.current) return;
+    const el = ref.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          onVisible(albumKey);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [albumKey, src, onVisible]);
+
+  return (
+    <div
+      ref={ref}
+      className={`overflow-hidden bg-gradient-to-br from-indigo-500/25 to-sky-500/15 flex items-center justify-center ${className}`}
+    >
+      {src ? (
+        <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
+      ) : (
+        <Disc3 size={iconSize} className="text-white/45" />
       )}
     </div>
   );

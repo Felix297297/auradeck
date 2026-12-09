@@ -415,6 +415,7 @@ function DesktopApp() {
   // Mobile Remote Host Sync
   const syncRef = useRef<RemoteSyncHandle | null>(null);
   const coverCacheRef = useRef<Map<string, string>>(new Map());
+  const albumThumbCacheRef = useRef<Map<string, string>>(new Map());
   const latestPlayerRef = useRef(player);
   const latestTracksRef = useRef(tracks);
   const toggleFavRef = useRef(handleToggleFavorite);
@@ -450,6 +451,7 @@ function DesktopApp() {
 
     const librarySlice = allTracks.map((t) => ({
       id: t.id,
+      albumKey: `${t.album}|||${t.albumArtist || t.artist}`,
       title: t.title,
       artist: t.artist,
       album: t.album,
@@ -541,6 +543,37 @@ function DesktopApp() {
             if (targetList.length > 0) {
               p.playTracks(targetList, startIdx);
             }
+            break;
+          }
+          case 'request-covers': {
+            const keys = (cmd.albumKeys || []).slice(0, 24);
+            if (keys.length === 0) break;
+            (async () => {
+              const all = latestTracksRef.current;
+              const result: Record<string, string> = {};
+              for (const albumKey of keys) {
+                if (albumThumbCacheRef.current.has(albumKey)) {
+                  const cached = albumThumbCacheRef.current.get(albumKey);
+                  if (cached) result[albumKey] = cached;
+                  continue;
+                }
+                const sampleTrack = all.find(
+                  (t) => `${t.album}|||${t.albumArtist || t.artist}` === albumKey
+                );
+                if (!sampleTrack) continue;
+                const blob = await getTrackCoverBlob(sampleTrack.id);
+                if (blob) {
+                  const thumb = await blobToCompressedDataUrl(blob, 180);
+                  albumThumbCacheRef.current.set(albumKey, thumb);
+                  if (thumb) result[albumKey] = thumb;
+                } else {
+                  albumThumbCacheRef.current.set(albumKey, '');
+                }
+              }
+              if (Object.keys(result).length > 0) {
+                syncRef.current?.sendCovers(result);
+              }
+            })();
             break;
           }
           case 'request-state':

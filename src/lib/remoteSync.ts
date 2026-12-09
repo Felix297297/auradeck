@@ -3,6 +3,7 @@ import type { RemoteCommand, RemotePlayerState } from '../types/music';
 
 export interface RemoteSyncHandle {
   sendState: (state: RemotePlayerState) => void;
+  sendCovers: (covers: Record<string, string>) => void;
   sendCommand: (cmd: RemoteCommand) => void;
   close: () => void;
 }
@@ -27,18 +28,19 @@ export function getOrCreateHostRoomCode(): string {
 
 interface Envelope {
   id: string;
-  type: 'state' | 'command';
-  payload: RemotePlayerState | RemoteCommand;
+  type: 'state' | 'covers' | 'command';
+  payload: RemotePlayerState | Record<string, string> | RemoteCommand;
 }
 
 export function createRemoteSync(options: {
   roomId: string;
   role: 'host' | 'remote';
   onState?: (state: RemotePlayerState) => void;
+  onCovers?: (covers: Record<string, string>) => void;
   onCommand?: (cmd: RemoteCommand) => void;
   onStatusChange?: (info: { connected: boolean; remoteCount: number; hostConnected: boolean }) => void;
 }): RemoteSyncHandle {
-  const { roomId, role, onState, onCommand, onStatusChange } = options;
+  const { roomId, role, onState, onCovers, onCommand, onStatusChange } = options;
   const normalizedRoom = roomId.toUpperCase();
   const hostPeerId = `auradeck-host-${normalizedRoom}`;
 
@@ -69,6 +71,8 @@ export function createRemoteSync(options: {
     }
     if (role === 'remote' && env.type === 'state' && env.payload) {
       onState?.(env.payload as RemotePlayerState);
+    } else if (role === 'remote' && env.type === 'covers' && env.payload) {
+      onCovers?.(env.payload as Record<string, string>);
     } else if (role === 'host' && env.type === 'command' && env.payload) {
       onCommand?.(env.payload as RemoteCommand);
     }
@@ -227,6 +231,9 @@ export function createRemoteSync(options: {
     sendState(state: RemotePlayerState) {
       lastStatePayload = state;
       broadcastEnvelope({ id: makeId(), type: 'state', payload: state });
+    },
+    sendCovers(covers: Record<string, string>) {
+      broadcastEnvelope({ id: makeId(), type: 'covers', payload: covers });
     },
     sendCommand(cmd: RemoteCommand) {
       broadcastEnvelope({ id: makeId(), type: 'command', payload: cmd });

@@ -132,6 +132,7 @@ export interface RemoteQueueItem {
 
 export interface RemoteLibraryTrack {
   id: string;
+  albumKey: string;
   title: string;
   artist: string;
   album: string;
@@ -169,4 +170,5 @@ export type RemoteCommand =
   | { type: 'toggle-favorite' }
   | { type: 'play-queue-index'; index: number }
   | { type: 'play-track'; trackId: string; trackIds?: string[] }
+  | { type: 'request-covers'; albumKeys: string[] }
   | { type: 'request-state' };
